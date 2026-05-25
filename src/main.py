@@ -2,7 +2,8 @@ from openai import OpenAI
 from dotenv import load_dotenv
 import os
 from database import get_connection
-from nlp_processor import preprocess
+from nlp_processor import preprocess 
+from validator import validate_sql
 
 load_dotenv()
 
@@ -63,7 +64,7 @@ def execute_sql(sql, question, retries=2):
 questions = [
     "Show me all orders from last month",
     "How many users signed up today",
-    "Get top 5 products by revenue"
+    "Give me the average of something"
 ]
 
 for question in questions:
@@ -81,12 +82,22 @@ for question in questions:
     )
     sql = response.choices[0].message.content
 
-    # Step 3 - Print
+# Temporary test - force a bad SQL
+    if "average" in question.lower():
+       sql = "SELECT * FROM orders"
+
+
+    # Step 3 - Validate intent vs SQL
+    issues = validate_sql(sql, intents)
+    if issues:
+        print(f"Validation issues: {issues}")
+
+    # Step 4 - Print
     print(f"Q        : {question}")
     print(f"Intents  : {intents}")
     print(f"SQL      : {sql}")
 
-    # Step 4 - Execute
+    # Step 5 - Execute
     results = execute_sql(sql, question)
     print(f"Results  : {results}")
     print("-" * 50)
