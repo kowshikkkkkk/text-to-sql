@@ -2,8 +2,9 @@ from openai import OpenAI
 from dotenv import load_dotenv
 import os
 from database import get_connection
-from nlp_processor import preprocess 
+from nlp_processor import preprocess
 from validator import validate_sql, rule_based_fix
+from table_selector import select_tables
 
 load_dotenv()
 
@@ -18,6 +19,16 @@ Table: orders (id INT, customer_id INT, amount FLOAT, order_date DATE)
 Table: products (id INT, name VARCHAR, price FLOAT, stock INT)
 Table: order_items (id INT, order_id INT, product_id INT, quantity INT)
 """
+
+SCHEMA_MAP = {
+    "customers": "Table: customers (id INT, name VARCHAR, email VARCHAR, created_at DATE)",
+    "orders": "Table: orders (id INT, customer_id INT, amount FLOAT, order_date DATE)",
+    "products": "Table: products (id INT, name VARCHAR, price FLOAT, stock INT)",
+    "order_items": "Table: order_items (id INT, order_id INT, product_id INT, quantity INT)"
+}
+
+def build_schema(tables):
+    return "\n".join([SCHEMA_MAP[t] for t in tables])
 
 system_prompt = f"""You are a SQL expert. Convert the user's natural language question into a SQL query.
 
@@ -49,7 +60,7 @@ def execute_sql(sql, question, retries=2):
                 print("Retrying with LLM...")
                 response = client.chat.completions.create(
                     model="llama-3.1-8b-instant",
-                    temeprature=0,
+                    temperature=0,
                     messages=[
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": question},
@@ -64,42 +75,42 @@ def execute_sql(sql, question, retries=2):
 questions = [
     "Show me all orders from last month",
     "How many users signed up today",
-    "Get top 5 products by revenue",
+    "Get top 5 products by revenue"
 ]
 
 for question in questions:
     # Step 1 - NLP preprocessing
     filtered, intents = preprocess(question)
 
-    # Step 2 - Generate SQL
+    # Step 2 - Select relevant tables and build dynamic schema
+    selected_tables = select_tables(question)
+    dynamic_schema = build_schema(selected_tables)
+    dynamic_prompt = system_prompt.replace(schema, dynamic_schema)
+
+    # Step 3 - Generate SQL
     response = client.chat.completions.create(
         model="llama-3.1-8b-instant",
         temperature=0,
         messages=[
-            {"role": "system", "content": system_prompt},
+            {"role": "system", "content": dynamic_prompt},
             {"role": "user", "content": question}
         ]
     )
     sql = response.choices[0].message.content
 
-    # Step 3 - Validate
+    # Step 4 - Validate
     issues = validate_sql(sql, intents)
-    
     if issues:
         print(f"Validation failed: {issues}")
-        
-        # Rule-based fix first
         sql, remaining_issues = rule_based_fix(sql, issues)
         print(f"After rule fix: {sql}")
-        
         if remaining_issues:
-            # LLM fix as last resort
             print(f"Sending to LLM to fix: {remaining_issues}")
             fix_response = client.chat.completions.create(
                 model="llama-3.1-8b-instant",
                 temperature=0,
                 messages=[
-                    {"role": "system", "content": system_prompt},
+                    {"role": "system", "content": dynamic_prompt},
                     {"role": "user", "content": question},
                     {"role": "assistant", "content": sql},
                     {"role": "user", "content": f"The SQL is missing {remaining_issues}. Fix it and return only SQL."}
@@ -108,12 +119,13 @@ for question in questions:
             sql = fix_response.choices[0].message.content
             print(f"LLM fixed SQL: {sql}")
 
-    # Step 4 - Print
+    # Step 5 - Print
     print(f"Q        : {question}")
     print(f"Intents  : {intents}")
+    print(f"Tables   : {selected_tables}")
     print(f"SQL      : {sql}")
 
-    # Step 5 - Execute
+    # Step 6 - Execute
     results = execute_sql(sql, question)
     print(f"Results  : {results}")
     print("-" * 50)
