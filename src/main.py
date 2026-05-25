@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 import os
 from database import get_connection
 from nlp_processor import preprocess 
-from validator import validate_sql
+from validator import validate_sql, rule_based_fix
 
 load_dotenv()
 
@@ -64,7 +64,7 @@ def execute_sql(sql, question, retries=2):
 questions = [
     "Show me all orders from last month",
     "How many users signed up today",
-    "Give me the average of something"
+    "Get top 5 products by revenue",
 ]
 
 for question in questions:
@@ -82,15 +82,31 @@ for question in questions:
     )
     sql = response.choices[0].message.content
 
-# Temporary test - force a bad SQL
-    if "average" in question.lower():
-       sql = "SELECT * FROM orders"
-
-
-    # Step 3 - Validate intent vs SQL
+    # Step 3 - Validate
     issues = validate_sql(sql, intents)
+    
     if issues:
-        print(f"Validation issues: {issues}")
+        print(f"Validation failed: {issues}")
+        
+        # Rule-based fix first
+        sql, remaining_issues = rule_based_fix(sql, issues)
+        print(f"After rule fix: {sql}")
+        
+        if remaining_issues:
+            # LLM fix as last resort
+            print(f"Sending to LLM to fix: {remaining_issues}")
+            fix_response = client.chat.completions.create(
+                model="llama-3.1-8b-instant",
+                temperature=0,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": question},
+                    {"role": "assistant", "content": sql},
+                    {"role": "user", "content": f"The SQL is missing {remaining_issues}. Fix it and return only SQL."}
+                ]
+            )
+            sql = fix_response.choices[0].message.content
+            print(f"LLM fixed SQL: {sql}")
 
     # Step 4 - Print
     print(f"Q        : {question}")
