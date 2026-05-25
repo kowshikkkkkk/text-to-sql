@@ -2,6 +2,7 @@ from openai import OpenAI
 from dotenv import load_dotenv
 import os
 from database import get_connection
+from nlp_processor import preprocess
 
 load_dotenv()
 
@@ -18,24 +19,46 @@ Table: order_items (id INT, order_id INT, product_id INT, quantity INT)
 """
 
 system_prompt = f"""You are a SQL expert. Convert the user's natural language question into a SQL query.
-Use SQLite dialect only.
-Use only the tables and columns defined in the schema below.
-Return only the SQL query, nothing else. No explanations, no markdown, no code blocks.
+
+Rules:
+1. Use SQLite dialect only
+2. Use only tables and columns defined in the schema below
+3. For current date always use date('now') — never 'current_date' or 'now()' or 'today'
+4. For last month use date('now', '-1 month')
+5. Do not use INTERVAL keyword
+6. Return only the SQL query, nothing else
+7. No explanations, no markdown, no code blocks
 
 Schema:
 {schema}
 """
-def execute_sql(sql):
-    try:
-        conn = get_connection()
-        cursor = conn.cursor()
-        cursor.execute(sql)
-        results = cursor.fetchall()
-        conn.close()
-        return results
-    except Exception as e:
-        return f"Error: {e}"
 
+def execute_sql(sql, question, retries=2):
+    for attempt in range(retries):
+        try:
+            conn = get_connection()
+            cursor = conn.cursor()
+            cursor.execute(sql)
+            results = cursor.fetchall()
+            conn.close()
+            return results
+        except Exception as e:
+            print(f"Attempt {attempt + 1} failed: {e}")
+            if attempt < retries - 1:
+                print("Retrying with LLM...")
+                response = client.chat.completions.create(
+                    model="llama-3.1-8b-instant",
+                    temeprature=0,
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": question},
+                        {"role": "assistant", "content": sql},
+                        {"role": "user", "content": f"That query failed with error: {e}. The dialect is SQLite. Do not use INTERVAL keyword. Fix the query and return only SQL."}
+                    ]
+                )
+                sql = response.choices[0].message.content
+                print(f"Retry SQL: {sql}")
+    return "Failed after retries"
 
 questions = [
     "Show me all orders from last month",
@@ -44,16 +67,26 @@ questions = [
 ]
 
 for question in questions:
+    # Step 1 - NLP preprocessing
+    filtered, intents = preprocess(question)
+
+    # Step 2 - Generate SQL
     response = client.chat.completions.create(
         model="llama-3.1-8b-instant",
+        temperature=0,
         messages=[
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": question}
         ]
     )
     sql = response.choices[0].message.content
-    results = execute_sql(sql)
-    print(f"Q: {question}")
-    print(f"SQL: {sql}")
-    print(f"Results: {results}")
+
+    # Step 3 - Print
+    print(f"Q        : {question}")
+    print(f"Intents  : {intents}")
+    print(f"SQL      : {sql}")
+
+    # Step 4 - Execute
+    results = execute_sql(sql, question)
+    print(f"Results  : {results}")
     print("-" * 50)

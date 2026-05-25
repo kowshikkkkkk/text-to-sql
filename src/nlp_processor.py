@@ -1,10 +1,19 @@
-import nltk
-nltk.download('punkt_tab')
-nltk.download('stopwords')
-nltk.download('averaged_perceptron_tagger')
 
+
+import nltk
+import nltk.data
 from nltk.tokenize import word_tokenize
 from nltk.corpus import stopwords
+
+def download_nltk_resources():
+    resources = ['punkt_tab', 'stopwords', 'averaged_perceptron_tagger']
+    for resource in resources:
+        try:
+            nltk.data.find(f'tokenizers/{resource}')
+        except LookupError:
+            nltk.download(resource, quiet=True)
+
+download_nltk_resources()
 
 def preprocess(question):
     # Lowercase
@@ -17,12 +26,10 @@ def preprocess(question):
     stop_words = set(stopwords.words('english'))
     filtered = [t for t in tokens if t not in stop_words]
     
-    print(f"Original : {question}")
-    print(f"Tokens   : {tokens}")
-    print(f"Filtered : {filtered}")
+
     
     intents = detect_intent(filtered)
-    print(f"Intents  : {intents}")
+    
     
     return filtered, intents
 
