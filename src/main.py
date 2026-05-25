@@ -1,6 +1,7 @@
 from openai import OpenAI
 from dotenv import load_dotenv
 import os
+from database import get_connection
 
 load_dotenv()
 
@@ -24,6 +25,17 @@ Return only the SQL query, nothing else. No explanations, no markdown, no code b
 Schema:
 {schema}
 """
+def execute_sql(sql):
+    try:
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute(sql)
+        results = cursor.fetchall()
+        conn.close()
+        return results
+    except Exception as e:
+        return f"Error: {e}"
+
 
 questions = [
     "Show me all orders from last month",
@@ -39,6 +51,9 @@ for question in questions:
             {"role": "user", "content": question}
         ]
     )
+    sql = response.choices[0].message.content
+    results = execute_sql(sql)
     print(f"Q: {question}")
-    print(f"SQL: {response.choices[0].message.content}")
+    print(f"SQL: {sql}")
+    print(f"Results: {results}")
     print("-" * 50)
