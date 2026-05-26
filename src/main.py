@@ -87,7 +87,8 @@ while True:
         continue
 
     # Step 1 - NLP preprocessing
-    filtered, intents = preprocess(question)
+    filtered, (intents, confidence) = preprocess(question)
+    intent = intents[0]
 
     # Step 2 - Select relevant tables and build dynamic schema
     selected_tables = select_tables(question)
@@ -124,7 +125,7 @@ while True:
             sql = fix_response.choices[0].message.content
 
     # Step 5 - Print
-    print(f"Intents  : {intents}")
+    print(f"Intent   : {intent} ({confidence})")
     print(f"Tables   : {selected_tables}")
     print(f"SQL      : {sql}")
 

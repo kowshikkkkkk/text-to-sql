@@ -4,7 +4,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 # Each table represented as a document
 TABLE_DOCS = {
     "customers": "customers id name email created_at user users signup registration person people",
-    "orders": "orders id customer_id amount order_date purchase transaction buy bought sale",
+    "orders": "orders id customer_id amount order_date purchase transaction buy sale sales monthly revenue date month year growth lag previous",
     "products": "products id name price stock inventory item goods",
     "order_items": "order_items id order_id product_id quantity revenue sales line detail breakdown"
 }
