@@ -5,5 +5,75 @@
     "sql": "SELECT DISTINCT salary FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1",
     "result": "[(499.99,)]",
     "rating": 1
+  },
+  {
+    "timestamp": "2026-05-26T15:42:41.853999",
+    "question": "How many customers do we have",
+    "sql": "SELECT COUNT(*) FROM customers",
+    "result": "[(3,)]",
+    "rating": 1
+  },
+  {
+    "timestamp": "2026-05-26T15:43:11.911784",
+    "question": "Get top 5 products by revenue",
+    "sql": "SELECT p.name, SUM(oi.quantity * p.price) AS revenue FROM products p INNER JOIN order_items oi ON p.id = oi.product_id GROUP BY p.id ORDER BY revenue DESC LIMIT 5",
+    "result": "[('Laptop', 999.99), ('Phone', 499.99), ('Tablet', 299.99)]",
+    "rating": 1
+  },
+  {
+    "timestamp": "2026-05-26T15:43:33.049758",
+    "question": "Show all orders from last month",
+    "sql": "SELECT * FROM orders WHERE order_date >= date('now', '-1 month')",
+    "result": "[(1, 1, 999.99, '2026-05-23'), (2, 2, 499.99, '2026-05-15')]",
+    "rating": 0
+  },
+  {
+    "timestamp": "2026-05-26T15:45:10.536113",
+    "question": "What is the average order amount",
+    "sql": "SELECT AVG(amount) FROM orders",
+    "result": "[(599.99,)]",
+    "rating": 1
+  },
+  {
+    "timestamp": "2026-05-26T15:45:38.802635",
+    "question": "Customers who never placed an order",
+    "sql": "SELECT id, name, email FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+    "result": "[]",
+    "rating": 1
+  },
+  {
+    "timestamp": "2026-05-26T15:47:30.946615",
+    "question": "How many products do we have",
+    "sql": "SELECT COUNT(*) FROM products",
+    "result": "[(3,)]",
+    "rating": 1
+  },
+  {
+    "timestamp": "2026-05-26T15:48:05.142834",
+    "question": "List all customers",
+    "sql": "SELECT * FROM customers",
+    "result": "[(1, 'Alice', 'alice@example.com', '2026-05-25'), (2, 'Bob', 'bob@example.com', '2026-05-20'), (3, 'Charlie', 'charlie@example.com', '2026-04-15')]",
+    "rating": 1
+  },
+  {
+    "timestamp": "2026-05-26T15:48:30.370753",
+    "question": "Total revenue from all orders",
+    "sql": "SELECT SUM(amount) FROM orders",
+    "result": "[(1799.97,)]",
+    "rating": 0
+  },
+  {
+    "timestamp": "2026-05-26T15:49:04.808320",
+    "question": "Get top 3 customers by spending",
+    "sql": "SELECT name FROM customers ORDER BY id DESC LIMIT 3",
+    "result": "[('Charlie',), ('Bob',), ('Alice',)]",
+    "rating": 0
+  },
+  {
+    "timestamp": "2026-05-26T15:52:04.650079",
+    "question": "Total revenue from all orders",
+    "sql": "SELECT SUM(amount) FROM orders",
+    "result": "[(1799.97,)]",
+    "rating": 0
   }
 ]

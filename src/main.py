@@ -6,6 +6,8 @@ from nlp_processor import preprocess
 from validator import validate_sql, rule_based_fix
 from table_selector import select_tables
 from feedback import log_feedback
+from reward_model import score_sql
+
 load_dotenv()
 
 client = OpenAI(
@@ -105,7 +107,10 @@ while True:
         ]
     )
     sql = response.choices[0].message.content
-
+    # Show reward score if model exists
+    reward_score = score_sql(question, sql)
+    if reward_score is not None:
+        print(f"Reward Score: {reward_score} (0=bad, 1=good)") 
     # Step 4 - Validate
     issues = validate_sql(sql, intents)
     if issues:
@@ -135,6 +140,8 @@ while True:
     print("-" * 50)
 
 # Step 7 - Collect feedback
-    rating = input("Was this result correct? (y/n): ").strip().lower()
+    print(f"SQL correct? (y/n): ", end="")
+    rating = input().strip().lower()
     if rating in ['y', 'n']:
         log_feedback(question, sql, results, 1 if rating == 'y' else 0)
+    print("Was the SQL result correct? (y=yes, n=no): ", end="")
