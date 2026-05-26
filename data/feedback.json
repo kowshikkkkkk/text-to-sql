@@ -75,5 +75,12 @@
     "sql": "SELECT SUM(amount) FROM orders",
     "result": "[(1799.97,)]",
     "rating": 0
+  },
+  {
+    "timestamp": "2026-05-26T15:54:58.644612",
+    "question": "Total revenue from all orders",
+    "sql": "SELECT SUM(amount) FROM orders",
+    "result": "[(1799.97,)]",
+    "rating": 1
   }
 ]
