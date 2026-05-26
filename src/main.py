@@ -72,13 +72,20 @@ def execute_sql(sql, question, retries=2):
                 print(f"Retry SQL: {sql}")
     return "Failed after retries"
 
-questions = [
-    "Show me all orders from last month",
-    "How many users signed up today",
-    "Get top 5 products by revenue"
-]
+print("Text-to-SQL System")
+print("Type your question or 'quit' to exit")
+print("-" * 50)
 
-for question in questions:
+while True:
+    question = input("Question: ").strip()
+    
+    if question.lower() in ['quit', 'exit', 'q']:
+        print("Goodbye")
+        break
+    
+    if not question:
+        continue
+
     # Step 1 - NLP preprocessing
     filtered, intents = preprocess(question)
 
@@ -103,9 +110,7 @@ for question in questions:
     if issues:
         print(f"Validation failed: {issues}")
         sql, remaining_issues = rule_based_fix(sql, issues)
-        print(f"After rule fix: {sql}")
         if remaining_issues:
-            print(f"Sending to LLM to fix: {remaining_issues}")
             fix_response = client.chat.completions.create(
                 model="llama-3.1-8b-instant",
                 temperature=0,
@@ -117,10 +122,8 @@ for question in questions:
                 ]
             )
             sql = fix_response.choices[0].message.content
-            print(f"LLM fixed SQL: {sql}")
 
     # Step 5 - Print
-    print(f"Q        : {question}")
     print(f"Intents  : {intents}")
     print(f"Tables   : {selected_tables}")
     print(f"SQL      : {sql}")
@@ -129,3 +132,4 @@ for question in questions:
     results = execute_sql(sql, question)
     print(f"Results  : {results}")
     print("-" * 50)
+
