@@ -1,0 +1,9 @@
+[
+  {
+    "timestamp": "2026-05-26T15:38:09.329114",
+    "question": "second highest salary",
+    "sql": "SELECT DISTINCT salary FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1",
+    "result": "[(499.99,)]",
+    "rating": 1
+  }
+]

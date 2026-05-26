@@ -5,7 +5,7 @@ from database import get_connection
 from nlp_processor import preprocess
 from validator import validate_sql, rule_based_fix
 from table_selector import select_tables
-
+from feedback import log_feedback
 load_dotenv()
 
 client = OpenAI(
@@ -134,3 +134,7 @@ while True:
     print(f"Results  : {results}")
     print("-" * 50)
 
+# Step 7 - Collect feedback
+    rating = input("Was this result correct? (y/n): ").strip().lower()
+    if rating in ['y', 'n']:
+        log_feedback(question, sql, results, 1 if rating == 'y' else 0)
